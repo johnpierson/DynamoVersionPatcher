@@ -317,10 +317,7 @@ static BuildInfo ValidateLocalBuildDir(string path)
         Abort($"Build directory not found: {path}");
     var version = GetFileVersion(Path.Combine(path, "DynamoCore.dll"))
         ?? Abort($"DynamoCore.dll not found in: {path}");
-    Console.ForegroundColor = ConsoleColor.Green;
-    Console.Write("  [OK] ");
-    Console.ResetColor();
-    Console.WriteLine($"Local build: {version}");
+    Ok($"Local build: {version}");
     Console.ForegroundColor = ConsoleColor.DarkGray;
     Console.WriteLine($"         {path}");
     Console.ResetColor();
@@ -423,11 +420,7 @@ static BuildInfo PickBuild(List<BuildInfo> stable, List<BuildInfo> daily)
         var    current = showDaily ? daily : stable;
         string label   = showDaily ? "Daily builds" : "Stable releases";
 
-        Console.WriteLine();
-        Console.ForegroundColor = ConsoleColor.Cyan;
-        Console.Write("==> ");
-        Console.ResetColor();
-        Console.WriteLine($"Select Dynamo runtime  ({label})");
+        Step($"Select Dynamo runtime  ({label})");
         Console.WriteLine();
 
         int display = Math.Min(current.Count, 9);
@@ -483,10 +476,7 @@ static BuildInfo PickBuild(List<BuildInfo> stable, List<BuildInfo> daily)
             {
                 Console.WriteLine(key.KeyChar);
                 var selected = current[choice - 1];
-                Console.ForegroundColor = ConsoleColor.Green;
-                Console.Write("  [OK] ");
-                Console.ResetColor();
-                Console.WriteLine($"Selected: DynamoCoreRuntime {selected.Version}");
+                Ok($"Selected: DynamoCoreRuntime {selected.Version}");
                 return selected;
             }
         }
@@ -524,10 +514,7 @@ static BuildInfo? PromptLocalBuildDir()
         return null;
     }
 
-    Console.ForegroundColor = ConsoleColor.Green;
-    Console.Write("  [OK] ");
-    Console.ResetColor();
-    Console.WriteLine($"Local build: {version}");
+    Ok($"Local build: {version}");
     Console.ForegroundColor = ConsoleColor.DarkGray;
     Console.WriteLine($"         {path}");
     Console.ResetColor();
@@ -588,11 +575,7 @@ static HostConfig[] DiscoverHosts()
 
 static HostConfig PickHost(HostConfig[] hosts)
 {
-    Console.WriteLine();
-    Console.ForegroundColor = ConsoleColor.Cyan;
-    Console.Write("==> ");
-    Console.ResetColor();
-    Console.WriteLine("Select host application");
+    Step("Select host application");
     Console.WriteLine();
 
     for (int i = 0; i < hosts.Length; i++)
@@ -613,10 +596,7 @@ static HostConfig PickHost(HostConfig[] hosts)
         {
             Console.WriteLine(key.KeyChar);
             var selected = hosts[choice - 1];
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.Write("  [OK] ");
-            Console.ResetColor();
-            Console.WriteLine($"Selected: {selected.DisplayName}");
+            Ok($"Selected: {selected.DisplayName}");
             return selected;
         }
     }
