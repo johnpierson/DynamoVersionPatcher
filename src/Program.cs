@@ -21,9 +21,7 @@ if (knownHosts.Length == 0)
     Console.WriteLine("ERROR: No supported Dynamo installations found under C:\\Program Files\\Autodesk.");
     Console.WriteLine("       Ensure Revit or Civil 3D is installed with the Dynamo for Revit add-in.");
     Console.ResetColor();
-    Console.WriteLine();
-    Console.WriteLine("Press any key to exit...");
-    Console.ReadKey(intercept: true);
+    Pause();
     return 1;
 }
 
@@ -721,8 +719,10 @@ static string Abort(string msg)
     return null!; // unreachable
 }
 
+// Scripted runs (redirected stdin) can't ReadKey: it throws, and the crash replaces the exit code.
 static void Pause()
 {
+    if (Console.IsInputRedirected) return;
     Console.WriteLine();
     Console.WriteLine("Press any key to exit...");
     Console.ReadKey(intercept: true);
