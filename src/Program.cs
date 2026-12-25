@@ -138,7 +138,7 @@ else
     {
         targetVersion = build.Version;
 
-        if (currentVersion == NumericVersion(targetVersion) && !force)
+        if (VersionMatch.Matches(currentVersion, NumericVersion(targetVersion)) && !force)
         {
             Warn($"DynamoCore.dll is already at version {targetVersion}. Use --force to reinstall.");
             Pause();
@@ -162,7 +162,7 @@ else
     }
 }
 
-if (targetVersion is not null && currentVersion == NumericVersion(targetVersion) && !force)
+if (targetVersion is not null && VersionMatch.Matches(currentVersion, NumericVersion(targetVersion)) && !force)
 {
     Warn($"DynamoCore.dll is already at version {targetVersion}. Use --force to reinstall.");
     Pause();
@@ -285,7 +285,7 @@ Step("Verifying installation");
 string newVersion = GetFileVersion(coreDll)
     ?? Abort("DynamoCore.dll missing after extraction — something went wrong.");
 
-if (targetVersion is not null && newVersion != NumericVersion(targetVersion))
+if (targetVersion is not null && !VersionMatch.Matches(newVersion, NumericVersion(targetVersion)))
     Abort($"Version mismatch after extraction.\n  Expected: {targetVersion}\n  Found:    {newVersion}");
 Ok($"DynamoCore.dll:      {newVersion}");
 
@@ -394,8 +394,7 @@ static async Task<BuildInfo> FetchAndPickBuildAsync(HttpClient http, string? ver
             return stable.FirstOrDefault() ?? daily.First();
 
         var all   = stable.Concat(daily).ToList();
-        var match = all.FirstOrDefault(b =>
-            b.Version.StartsWith(versionArg, StringComparison.OrdinalIgnoreCase));
+        var match = all.FirstOrDefault(b => VersionMatch.Matches(b.Version, versionArg));
         if (match is null)
             Abort($"Version '{versionArg}' not found. Use --version latest for the newest stable release.");
         return match!;
