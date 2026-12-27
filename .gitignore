@@ -2,6 +2,8 @@
 src/bin/
 src/obj/
 src/dist/
+tests/*/bin/
+tests/*/obj/
 
 # Visual Studio
 .vs/
