@@ -176,7 +176,7 @@ if (!string.IsNullOrEmpty(backupDir))
     Step("Backing up files to be replaced");
     Console.WriteLine($"  → {backupDir}");
 
-    int backedUp = 0;
+    var copies = new List<(string From, string To)>();
 
     if (localBuildDir is not null)
     {
@@ -184,12 +184,8 @@ if (!string.IsNullOrEmpty(backupDir))
         {
             var rel    = Path.GetRelativePath(localBuildDir, srcFile);
             var target = Path.Combine(installDir, rel);
-            if (!File.Exists(target)) continue;
-
-            var dst = Path.Combine(backupDir, rel);
-            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-            File.Copy(target, dst, overwrite: true);
-            backedUp++;
+            if (File.Exists(target))
+                copies.Add((target, Path.Combine(backupDir, rel)));
         }
     }
     else
@@ -199,15 +195,12 @@ if (!string.IsNullOrEmpty(backupDir))
         {
             if (string.IsNullOrEmpty(entry.Name)) continue;
             string src = Path.Combine(installDir, entry.FullName);
-            if (!File.Exists(src)) continue;
-
-            string dst = Path.Combine(backupDir, entry.FullName);
-            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-            File.Copy(src, dst, overwrite: true);
-            backedUp++;
+            if (File.Exists(src))
+                copies.Add((src, Path.Combine(backupDir, entry.FullName)));
         }
     }
 
+    int backedUp = ParallelCopy.Run(copies);
     Ok($"Backed up {backedUp} file(s)");
 }
 else
