@@ -21,9 +21,7 @@ if (knownHosts.Length == 0)
     Console.WriteLine("ERROR: No supported Dynamo installations found under C:\\Program Files\\Autodesk.");
     Console.WriteLine("       Ensure Revit or Civil 3D is installed with the Dynamo for Revit add-in.");
     Console.ResetColor();
-    Console.WriteLine();
-    Console.WriteLine("Press any key to exit...");
-    Console.ReadKey(intercept: true);
+    Pause();
     return 1;
 }
 
@@ -178,7 +176,7 @@ if (!string.IsNullOrEmpty(backupDir))
     Step("Backing up files to be replaced");
     Console.WriteLine($"  → {backupDir}");
 
-    int backedUp = 0;
+    var copies = new List<(string From, string To)>();
 
     if (localBuildDir is not null)
     {
@@ -186,12 +184,8 @@ if (!string.IsNullOrEmpty(backupDir))
         {
             var rel    = Path.GetRelativePath(localBuildDir, srcFile);
             var target = Path.Combine(installDir, rel);
-            if (!File.Exists(target)) continue;
-
-            var dst = Path.Combine(backupDir, rel);
-            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-            File.Copy(target, dst, overwrite: true);
-            backedUp++;
+            if (File.Exists(target))
+                copies.Add((target, Path.Combine(backupDir, rel)));
         }
     }
     else
@@ -201,15 +195,12 @@ if (!string.IsNullOrEmpty(backupDir))
         {
             if (string.IsNullOrEmpty(entry.Name)) continue;
             string src = Path.Combine(installDir, entry.FullName);
-            if (!File.Exists(src)) continue;
-
-            string dst = Path.Combine(backupDir, entry.FullName);
-            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-            File.Copy(src, dst, overwrite: true);
-            backedUp++;
+            if (File.Exists(src))
+                copies.Add((src, Path.Combine(backupDir, entry.FullName)));
         }
     }
 
+    int backedUp = ParallelCopy.Run(copies);
     Ok($"Backed up {backedUp} file(s)");
 }
 else
@@ -317,10 +308,7 @@ static BuildInfo ValidateLocalBuildDir(string path)
         Abort($"Build directory not found: {path}");
     var version = GetFileVersion(Path.Combine(path, "DynamoCore.dll"))
         ?? Abort($"DynamoCore.dll not found in: {path}");
-    Console.ForegroundColor = ConsoleColor.Green;
-    Console.Write("  [OK] ");
-    Console.ResetColor();
-    Console.WriteLine($"Local build: {version}");
+    Ok($"Local build: {version}");
     Console.ForegroundColor = ConsoleColor.DarkGray;
     Console.WriteLine($"         {path}");
     Console.ResetColor();
@@ -422,11 +410,7 @@ static BuildInfo PickBuild(List<BuildInfo> stable, List<BuildInfo> daily)
         var    current = showDaily ? daily : stable;
         string label   = showDaily ? "Daily builds" : "Stable releases";
 
-        Console.WriteLine();
-        Console.ForegroundColor = ConsoleColor.Cyan;
-        Console.Write("==> ");
-        Console.ResetColor();
-        Console.WriteLine($"Select Dynamo runtime  ({label})");
+        Step($"Select Dynamo runtime  ({label})");
         Console.WriteLine();
 
         int display = Math.Min(current.Count, 9);
@@ -482,10 +466,7 @@ static BuildInfo PickBuild(List<BuildInfo> stable, List<BuildInfo> daily)
             {
                 Console.WriteLine(key.KeyChar);
                 var selected = current[choice - 1];
-                Console.ForegroundColor = ConsoleColor.Green;
-                Console.Write("  [OK] ");
-                Console.ResetColor();
-                Console.WriteLine($"Selected: DynamoCoreRuntime {selected.Version}");
+                Ok($"Selected: DynamoCoreRuntime {selected.Version}");
                 return selected;
             }
         }
@@ -523,10 +504,7 @@ static BuildInfo? PromptLocalBuildDir()
         return null;
     }
 
-    Console.ForegroundColor = ConsoleColor.Green;
-    Console.Write("  [OK] ");
-    Console.ResetColor();
-    Console.WriteLine($"Local build: {version}");
+    Ok($"Local build: {version}");
     Console.ForegroundColor = ConsoleColor.DarkGray;
     Console.WriteLine($"         {path}");
     Console.ResetColor();
@@ -587,11 +565,7 @@ static HostConfig[] DiscoverHosts()
 
 static HostConfig PickHost(HostConfig[] hosts)
 {
-    Console.WriteLine();
-    Console.ForegroundColor = ConsoleColor.Cyan;
-    Console.Write("==> ");
-    Console.ResetColor();
-    Console.WriteLine("Select host application");
+    Step("Select host application");
     Console.WriteLine();
 
     for (int i = 0; i < hosts.Length; i++)
@@ -612,10 +586,7 @@ static HostConfig PickHost(HostConfig[] hosts)
         {
             Console.WriteLine(key.KeyChar);
             var selected = hosts[choice - 1];
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.Write("  [OK] ");
-            Console.ResetColor();
-            Console.WriteLine($"Selected: {selected.DisplayName}");
+            Ok($"Selected: {selected.DisplayName}");
             return selected;
         }
     }
@@ -720,8 +691,10 @@ static string Abort(string msg)
     return null!; // unreachable
 }
 
+// Scripted runs (redirected stdin) can't ReadKey: it throws, and the crash replaces the exit code.
 static void Pause()
 {
+    if (Console.IsInputRedirected) return;
     Console.WriteLine();
     Console.WriteLine("Press any key to exit...");
     Console.ReadKey(intercept: true);
